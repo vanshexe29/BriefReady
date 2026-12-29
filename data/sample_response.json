@@ -1,0 +1,129 @@
+{
+  "schema_version": "1.0",
+  "project_type": "online_store",
+  "readiness": "PARTLY_READY",
+  "is_provisional": false,
+  "coverage_percent": 25,
+  "review_notes": [],
+  "sources": [
+    {
+      "id": "src-1",
+      "kind": "client_message",
+      "text": "Build me a modern website for my clothing brand. Add payment options and make it mobile-friendly."
+    }
+  ],
+  "confirmed_requirements": [
+    {
+      "id": "req-mobile",
+      "slot_id": "mobile_support",
+      "title": "Mobile support",
+      "value": "Mobile-friendly",
+      "quote_ids": [
+        "quote-3"
+      ]
+    }
+  ],
+  "unclear_details": [
+    {
+      "id": "unc-payment",
+      "slot_id": "payment_provider",
+      "title": "Payment provider",
+      "stated_value": "Payment options",
+      "reason": "No provider or payment method is named.",
+      "criticality": "blocker",
+      "quote_ids": [
+        "quote-2"
+      ],
+      "question_ids": [
+        "qn-payment"
+      ]
+    }
+  ],
+  "missing_decisions": [
+    {
+      "id": "mis-budget",
+      "slot_id": "budget",
+      "title": "Budget",
+      "criticality": "important",
+      "question_ids": [
+        "qn-budget"
+      ]
+    }
+  ],
+  "original_quotes": [
+    {
+      "id": "quote-1",
+      "source_id": "src-1",
+      "text": "modern",
+      "start": 11,
+      "end": 17
+    },
+    {
+      "id": "quote-2",
+      "source_id": "src-1",
+      "text": "payment options",
+      "start": 53,
+      "end": 68
+    },
+    {
+      "id": "quote-3",
+      "source_id": "src-1",
+      "text": "mobile-friendly",
+      "start": 81,
+      "end": 96
+    }
+  ],
+  "deliverables": [
+    {
+      "id": "task-design",
+      "title": "Design discovery",
+      "description": "Collect references and agree a design direction.",
+      "source": "template",
+      "task_state": "start_now",
+      "blocked_reason": null,
+      "waiting_on_slot_ids": [],
+      "depends_on": [],
+      "definition_of_done": [
+        "Design direction approved by the client."
+      ]
+    },
+    {
+      "id": "task-payment",
+      "title": "Payment integration",
+      "description": "Connect the chosen payment provider.",
+      "source": "template",
+      "task_state": "blocked",
+      "blocked_reason": "needs_client_answer",
+      "waiting_on_slot_ids": [
+        "payment_provider"
+      ],
+      "depends_on": [],
+      "definition_of_done": [
+        "A test payment succeeds."
+      ]
+    }
+  ],
+  "client_questions": [
+    {
+      "id": "qn-payment",
+      "slot_id": "payment_provider",
+      "text": "Which payment methods and provider do you want?",
+      "rank": 1,
+      "unblocks_deliverable_ids": [
+        "task-payment"
+      ],
+      "affects_deliverable_ids": [
+        "task-payment"
+      ]
+    },
+    {
+      "id": "qn-budget",
+      "slot_id": "budget",
+      "text": "What is your budget?",
+      "rank": 2,
+      "unblocks_deliverable_ids": [],
+      "affects_deliverable_ids": []
+    }
+  ],
+  "pending_review": []
+}
