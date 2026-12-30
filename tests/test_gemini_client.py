@@ -123,3 +123,23 @@ def test_bad_input_is_rejected_before_any_request(text, code):
     with pytest.raises(GeminiError) as caught:
         call(handler, text=text)
     assert caught.value.code == code
+
+
+def test_outgoing_schema_drops_only_the_array_limit():
+    sent = []
+
+    def handler(request):
+        sent.append(json.loads(request.content)["response_format"]["schema"])
+        return httpx2.Response(200, json=completed(json.dumps(VALID)))
+
+    call(handler)
+    local = Extraction.model_json_schema()
+    assert local["properties"]["items"].pop("maxItems") == 40
+    assert sent[0] == local
+
+
+def test_item_limit_is_still_enforced_locally():
+    too_many = {**VALID, "items": VALID["items"] * 41}
+    with pytest.raises(GeminiError) as caught:
+        call(lambda _: httpx2.Response(200, json=completed(json.dumps(too_many))))
+    assert caught.value.code == "invalid_output"

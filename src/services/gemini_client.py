@@ -29,6 +29,28 @@ def create_client(settings: Settings, http_client: Any = None) -> genai.Client:
     return genai.Client(api_key=settings.api_key, http_options=options)
 
 
+def schema_for_gemini(model: type[BaseModel]) -> dict[str, Any]:
+    """Return the model's JSON schema without ``maxItems``.
+
+    Gemini rejects our schema with "too many states" when the array limit is
+    included. The Pydantic model still enforces the limit on every reply.
+    """
+
+    def strip(node: Any) -> Any:
+        if isinstance(node, list):
+            return [strip(value) for value in node]
+        if not isinstance(node, dict):
+            return node
+        return {
+            key: strip(value)
+            for key, value in node.items()
+            # An integer value means the keyword, not a field with this name.
+            if not (key == "maxItems" and isinstance(value, int))
+        }
+
+    return strip(model.model_json_schema())
+
+
 def generate_structured(
     client: genai.Client,
     settings: Settings,
@@ -59,7 +81,7 @@ def generate_structured(
             response_format={
                 "type": "text",
                 "mime_type": "application/json",
-                "schema": schema.model_json_schema(),
+                "schema": schema_for_gemini(schema),
             },
             store=False,
         )
