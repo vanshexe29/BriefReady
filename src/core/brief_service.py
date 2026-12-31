@@ -18,59 +18,78 @@ def _question_for_decision(
     slot: str,
     status: str,
     reason: str | None = None,
+    project_type: str | None = None,
 ) -> str:
-    """Generate clear, client-friendly questions for unresolved decisions."""
+    """Generate clear, project-specific questions for unresolved decisions."""
 
     questions = {
         "purpose": (
-            "What is the main goal of the website, and what should visitors "
-            "be able to accomplish?"
+            "What is the main goal of the website, and what should "
+            "visitors be able to accomplish?"
         ),
+
         "pages": (
-            "Which pages would you like on the website? For example, Home, "
-            "About, Products, Contact and FAQ."
+            "Which pages would you like on the website? For example, "
+            "Home, About, Portfolio/Gallery, Services and Contact."
+            if project_type == "website"
+            else
+            "Which pages would you like on the online store? For example, "
+            "Home, Product Catalogue, Product Details, Cart, Checkout "
+            "and Contact."
         ),
+
         "functionality": (
             "What specific features should the website include? For example, "
-            "contact forms, appointment booking, user accounts, search, "
-            "or other interactive features?"
+            "contact forms, appointment booking, user accounts, search "
+            "or other interactive features."
         ),
+
         "product_catalogue": (
             "Which products or product categories should be displayed, "
             "and what information should each product include?"
         ),
+
         "payment_provider": (
-            "Would you like customers to pay online, pay when collecting "
-            "their orders, or have both options?"
+            "How should customers pay for their orders? Would you prefer "
+            "online payment through a payment gateway, payment on delivery "
+            "or collection, or both?"
         ),
+
         "currency": (
             "Which currency should the website use for displaying prices "
             "and accepting payments?"
         ),
+
         "design_direction": (
             "Could you share a reference website, colour palette or visual "
             "style that matches your expectations?"
         ),
+
         "content_and_images": (
-            "Will you provide the website text, product photos and other "
+            "Will you provide the website text, photographs and other "
             "images, or should these be created or sourced separately?"
         ),
+
         "mobile_support": (
             "Should the website be responsive across mobile phones, "
             "tablets and desktop computers?"
         ),
+
         "shipping": (
             "Will orders be delivered to customers, collected in-store, "
             "or should both options be available?"
         ),
+
         "hosting_and_domain": (
             "Do you already have a domain and hosting provider, or should "
             "these be arranged for the project?"
         ),
+
         "budget": (
             "Could you confirm the total project budget and whether it "
             "includes hosting, domain and other third-party costs?"
         ),
+
         "deadline": (
             "What exact date or timeframe would you like the completed "
             "website delivered by?"
@@ -83,15 +102,10 @@ def _question_for_decision(
             "exact date or a specific timeframe?"
         )
 
-    if slot == "payment_provider" and status == "unclear":
-        return (
-            "Would you like customers to pay online, pay when collecting "
-            "their orders, or have both options?"
-        )
-
     return questions.get(
         slot,
-        f"Could you please clarify your requirements for {slot.replace('_', ' ')}?"
+        f"Could you please clarify your requirements for "
+        f"{slot.replace('_', ' ')}?"
     )
 
 
@@ -101,26 +115,35 @@ def analyze_brief(
     client: Any = None,
 ) -> BriefResponse:
     """Run Gemini extraction, deterministic classification and brief assembly."""
+
     if not isinstance(client_message, str) or not client_message.strip():
         raise ValueError("Please paste a client brief before analysing it.")
 
     settings = settings or load_settings()
     gemini = client or create_client(settings)
+
     prompt_path = PROJECT_ROOT / "prompts" / "module0_smoke_test.txt"
     system_prompt = prompt_path.read_text(encoding="utf-8")
+
     extraction = generate_structured(
-        gemini, settings,
+        gemini,
+        settings,
         system_instruction=system_prompt,
         user_text=client_message,
         schema=Extraction,
     )
 
     if extraction.project_type == "unsupported":
-        raise ValueError("Please provide a brief for a website or an online store.")
+        raise ValueError(
+            "Please provide a brief for a website or an online store."
+        )
 
     source = SourceDocument(
-        id="source-client", kind="client_message", text=client_message
+        id="source-client",
+        kind="client_message",
+        text=client_message,
     )
+
     decisions = classify_extraction(extraction)
     rules = get_checklist(extraction.project_type)
 
@@ -132,22 +155,25 @@ def analyze_brief(
         start = client_message.find(item.quote)
 
         if start < 0:
-            pending.append(PendingItem(
-                id=f"pending-quote-{i+1}",
-                slot_id=item.slot,
-                title=item.slot.replace("_", " ").title(),
-                proposed_value=item.value,
-                quote_ids=[],
-                problem=(
-                    "Evidence quote did not match the original "
-                    "client message exactly."
-                ),
-            ))
+            pending.append(
+                PendingItem(
+                    id=f"pending-quote-{i+1}",
+                    slot_id=item.slot,
+                    title=item.slot.replace("_", " ").title(),
+                    proposed_value=item.value,
+                    quote_ids=[],
+                    problem=(
+                        "Evidence quote did not match the original "
+                        "client message exactly."
+                    ),
+                )
+            )
             continue
 
         existing = next(
             (
-                q for q in quotes
+                q
+                for q in quotes
                 if q.start == start
                 and q.end == start + len(item.quote)
                 and q.text == item.quote
@@ -162,13 +188,15 @@ def analyze_brief(
         qid = f"quote-{i+1}"
         item_quote[i] = qid
 
-        quotes.append(OriginalQuote(
-            id=qid,
-            source_id=source.id,
-            text=item.quote,
-            start=start,
-            end=start + len(item.quote),
-        ))
+        quotes.append(
+            OriginalQuote(
+                id=qid,
+                source_id=source.id,
+                text=item.quote,
+                start=start,
+                end=start + len(item.quote),
+            )
+        )
 
     confirmed: list[ConfirmedRequirement] = []
     unclear: list[UnclearDetail] = []
@@ -187,25 +215,30 @@ def analyze_brief(
         ]
 
         if decision.status == "confirmed":
+
             for n, (item, qid) in enumerate(pairs, 1):
                 if not item.negated and not item.ambiguous:
-                    confirmed.append(ConfirmedRequirement(
-                        id=f"req-{slot}-{n}",
-                        slot_id=slot,
-                        title=decision.title,
-                        value=item.value,
-                        quote_ids=[qid],
-                    ))
+                    confirmed.append(
+                        ConfirmedRequirement(
+                            id=f"req-{slot}-{n}",
+                            slot_id=slot,
+                            title=decision.title,
+                            value=item.value,
+                            quote_ids=[qid],
+                        )
+                    )
 
             if decision.items and not pairs:
                 open_slots.add(slot)
 
         elif decision.status == "excluded":
+
             exclusion_notes.append(
                 f"{decision.title}: explicitly excluded by the client."
             )
 
         elif decision.status in {"unclear", "conflict", "missing"}:
+
             open_slots.add(slot)
             qid = f"question-{slot}"
 
@@ -213,63 +246,76 @@ def analyze_brief(
                 slot=slot,
                 status=decision.status,
                 reason=decision.reason,
+                project_type=extraction.project_type,
             )
 
             if decision.status == "missing":
-                missing.append(MissingDecision(
-                    id=f"missing-{slot}",
-                    slot_id=slot,
-                    title=decision.title,
-                    criticality=decision.criticality,
-                    question_ids=[qid],
-                ))
+
+                missing.append(
+                    MissingDecision(
+                        id=f"missing-{slot}",
+                        slot_id=slot,
+                        title=decision.title,
+                        criticality=decision.criticality,
+                        question_ids=[qid],
+                    )
+                )
 
             else:
+
                 reason = (
                     decision.reason
                     or "This requirement needs clarification."
                 )
 
-                unclear.append(UnclearDetail(
-                    id=f"unclear-{slot}",
-                    slot_id=slot,
-                    title=decision.title,
-                    stated_value="; ".join(
-                        x.value for x, _ in pairs
-                    ) or None,
-                    reason=reason,
-                    criticality=decision.criticality,
-                    quote_ids=[q for _, q in pairs],
-                    question_ids=[qid],
-                ))
+                unclear.append(
+                    UnclearDetail(
+                        id=f"unclear-{slot}",
+                        slot_id=slot,
+                        title=decision.title,
+                        stated_value="; ".join(
+                            x.value for x, _ in pairs
+                        ) or None,
+                        reason=reason,
+                        criticality=decision.criticality,
+                        quote_ids=[q for _, q in pairs],
+                        question_ids=[qid],
+                    )
+                )
 
-            questions.append(ClientQuestion(
-                id=qid,
-                slot_id=slot,
-                text=question_text,
-                rank=len(questions) + 1,
-                unblocks_deliverable_ids=[f"deliverable-{slot}"],
-                affects_deliverable_ids=[f"deliverable-{slot}"],
-            ))
+            questions.append(
+                ClientQuestion(
+                    id=qid,
+                    slot_id=slot,
+                    text=question_text,
+                    rank=len(questions) + 1,
+                    unblocks_deliverable_ids=[f"deliverable-{slot}"],
+                    affects_deliverable_ids=[f"deliverable-{slot}"],
+                )
+            )
 
     deliverables: list[Deliverable] = []
 
     for rule in rules:
         blocked = rule.slot_id in open_slots
 
-        deliverables.append(Deliverable(
-            id=f"deliverable-{rule.slot_id}",
-            title=rule.title,
-            description=f"Define and confirm {rule.title.lower()}.",
-            source="template",
-            task_state="blocked" if blocked else "start_now",
-            blocked_reason="needs_client_answer" if blocked else None,
-            waiting_on_slot_ids=[rule.slot_id] if blocked else [],
-            depends_on=[],
-            definition_of_done=[
-                f"{rule.title} is documented and reviewed."
-            ],
-        ))
+        deliverables.append(
+            Deliverable(
+                id=f"deliverable-{rule.slot_id}",
+                title=rule.title,
+                description=f"Define and confirm {rule.title.lower()}.",
+                source="template",
+                task_state="blocked" if blocked else "start_now",
+                blocked_reason="needs_client_answer" if blocked else None,
+                waiting_on_slot_ids=(
+                    [rule.slot_id] if blocked else []
+                ),
+                depends_on=[],
+                definition_of_done=[
+                    f"{rule.title} is documented and reviewed."
+                ],
+            )
+        )
 
     total = len(rules)
 
@@ -326,6 +372,7 @@ def apply_review(
     decisions: dict[str, Any],
 ) -> BriefResponse:
     """Apply freelancer edits to confirmed requirement values."""
+
     if not isinstance(brief, BriefResponse):
         brief = BriefResponse.model_validate(brief)
 
@@ -380,12 +427,14 @@ def apply_review(
             item.model_copy(update={"value": value})
         )
 
-    result = brief.model_copy(update={
-        "confirmed_requirements": revised,
-        "review_notes": [
-            *brief.review_notes,
-            "Freelancer review edits applied; verify wording before sharing.",
-        ],
-    })
+    result = brief.model_copy(
+        update={
+            "confirmed_requirements": revised,
+            "review_notes": [
+                *brief.review_notes,
+                "Freelancer review edits applied; verify wording before sharing.",
+            ],
+        }
+    )
 
     return BriefResponse.model_validate(result.model_dump())
