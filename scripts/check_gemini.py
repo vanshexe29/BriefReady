@@ -16,8 +16,9 @@ from src.services.gemini_errors import GeminiError
 from src.utils.config import CANDIDATE_MODELS, PROJECT_ROOT, ConfigError, load_settings
 
 SAMPLE_MESSAGE = (
-    "Build me a modern website for my clothing brand. "
-    "Add payment options and make it mobile-friendly."
+    "I want a website for my college fest. "
+    "Students should register for events. "
+    "We may need online payments, but we haven't decided yet."
 )
 
 

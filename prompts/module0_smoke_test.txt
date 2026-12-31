@@ -109,3 +109,15 @@ Incorrect:
 38. Keep the extracted value concise and meaningful, but keep the evidence quote unchanged.
 
 Return only data matching the provided extraction schema. Every extracted item must have an exact supporting quote from the client message.
+39. PAYMENT-SPECIFIC AMBIGUITY RULE:
+For statements about online payments, distinguish clearly between confirmed intent, undecided intent, and rejection.
+
+- "I want online payments." → Extract payment_provider as confirmed (ambiguous=false).
+- "We may need online payments." → Extract payment_provider as ambiguous (ambiguous=true).
+- "We might offer online payments." → Extract payment_provider as ambiguous (ambiguous=true).
+- "We haven't decided whether to accept online payments." → Extract payment_provider as ambiguous (ambiguous=true).
+- "I don't want online payments." → Extract payment_provider as negated (negated=true).
+
+When payment intent is undecided, preserve the exact supporting quote and explain in ambiguity_reason that the client has not confirmed whether online payments are required.
+
+Do not silently omit an explicitly mentioned but undecided payment requirement.
