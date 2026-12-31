@@ -1,4 +1,6 @@
+
 import streamlit as st
+import textwrap
 from src.core.brief_service import analyze_brief
 
 st.set_page_config(
@@ -7,11 +9,10 @@ st.set_page_config(
     layout="wide"
 )
 
-# ---------------- DESIGN ----------------
+# ---------------- DESIGN AND ANIMATION ----------------
 
-st.markdown("""
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap');
+css = """
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap');
 
 .stApp {
     background: #dfe5e2;
@@ -32,26 +33,27 @@ header[data-testid="stHeader"] {
 .stTextArea textarea {
     background: #fff !important;
     color: #141414 !important;
+    -webkit-text-fill-color: #141414;
     border: 1px solid #141414 !important;
-    border-radius: 3px !important;
+    border-radius: 2px !important;
 }
 
 .stButton button {
     background: #141414;
-    color: white;
     border: 0;
-    border-radius: 3px;
+    border-radius: 2px;
     padding: .7rem 1.6rem;
     box-shadow: 5px 5px 0 #d6f23c;
+    transition: .15s;
 }
 
 .stButton button p {
-    color: white;
+    color: #fff;
     font-weight: 700;
 }
 
 .stButton button:hover {
-    transform: translate(2px, 2px);
+    transform: translate(3px, 3px);
     box-shadow: 2px 2px 0 #d6f23c;
 }
 
@@ -60,50 +62,128 @@ header[data-testid="stHeader"] {
 }
 
 .sheet {
-    background: white;
-    padding: clamp(24px, 5vw, 56px);
+    background: #fff;
+    padding: clamp(20px, 5vw, 56px);
     box-shadow: 0 18px 40px #14141426;
-    margin-bottom: 28px;
+    margin-bottom: 24px;
 }
 
 .brand {
-    font-size: clamp(3rem, 7vw, 5rem);
+    font-size: clamp(2.6rem, 7vw, 5rem);
     font-weight: 700;
     line-height: 1;
-    letter-spacing: -.04em;
+    letter-spacing: -.03em;
 }
 
 .tagline {
-    font-size: 1.15rem;
     margin-top: 14px;
+    font-size: 1.15rem;
     color: #555;
+}
+
+.from {
+    margin: 8px 0 28px;
+    border-bottom: 2px solid #141414;
+    padding-bottom: 12px;
+}
+
+.line {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 24px;
+    padding: 14px 0;
+    font-size: clamp(1.15rem, 2.6vw, 1.7rem);
+}
+
+.hl {
+    background: linear-gradient(var(--c), var(--c)) no-repeat 0 80% / 0% 70%;
+    animation: mark .7s ease-out forwards;
+}
+
+@keyframes mark {
+    to {
+        background-size: 100% 70%;
+    }
+}
+
+.pen {
+    font: 700 clamp(1.25rem, 2.4vw, 1.6rem) 'Caveat', cursive;
+    color: #d3212c;
+    transform: rotate(-2deg);
+    clip-path: inset(0 100% 0 0);
+    animation: write .9s steps(24) forwards;
+}
+
+@keyframes write {
+    to {
+        clip-path: inset(-20% -5% -20% 0);
+    }
 }
 
 .stamp {
     display: inline-block;
-    padding: 5px 14px;
-    border: 2px solid #d3212c;
+    padding: 4px 16px;
+    border: 3px double #d3212c;
     color: #d3212c;
     font-weight: 700;
-    letter-spacing: 1px;
+    font-size: 1.4rem;
+    transform: rotate(-5deg);
+    animation: slam .4s cubic-bezier(.2, 1.6, .4, 1);
 }
 
-</style>
-""", unsafe_allow_html=True)
+.seal {
+    margin-top: 20px;
+    animation-delay: 5.4s;
+    animation-fill-mode: both;
+}
+
+@keyframes slam {
+    from {
+        opacity: 0;
+        transform: scale(2.5) rotate(10deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hl, .pen, .stamp {
+        animation: none;
+    }
+
+    .hl {
+        background-size: 100% 70%;
+    }
+
+    .pen {
+        clip-path: none;
+    }
+}
+"""
+
+st.markdown(
+    f"<style>{textwrap.dedent(css)}</style>",
+    unsafe_allow_html=True
+)
 
 
 # ---------------- HEADER ----------------
 
-st.markdown("""
+header_html = """
 <div class="sheet">
     <div class="brand">BriefReady</div>
     <div class="tagline">
         From vague client requests to execution-ready project briefs.
     </div>
     <br>
-    <div class="stamp">ASK BEFORE YOU BUILD</div>
+    <div class="stamp seal">ASK BEFORE YOU BUILD</div>
 </div>
-""", unsafe_allow_html=True)
+"""
+
+st.markdown(
+    textwrap.dedent(header_html),
+    unsafe_allow_html=True
+)
 
 
 # ---------------- INTRODUCTION ----------------
@@ -117,6 +197,43 @@ st.write(
 )
 
 st.divider()
+
+
+# ---------------- ANIMATED EXAMPLE ----------------
+
+demo = [
+    ("We need a website for our college event.", "#d6f23c", "✓ confirmed"),
+    ("Students should sign up for different events.", "#d6f23c", "✓ confirmed"),
+    ("Maybe we take payment online?", "#ffc2dc", "unclear, ask them!"),
+    ("Make it look modern.", "#ffc2dc", "what does modern mean?"),
+    ("We need it soon.", "#bfe3ff", "missing: exact date")
+]
+
+lines = "".join(
+    f'<div class="line">'
+    f'<div><span class="hl" style="--c:{color};animation-delay:{i * 1.1:.1f}s">{statement}</span></div>'
+    f'<div class="pen" style="animation-delay:{i * 1.1 + .5:.1f}s">{note}</div>'
+    f'</div>'
+    for i, (statement, color, note) in enumerate(demo)
+)
+
+sample_html = f"""
+<div class="sheet">
+    <div style="font-size:1.6rem;font-weight:700;">
+        A sample client message, checked line by line
+    </div>
+    <div class="from">
+        How BriefReady understands a vague request
+    </div>
+    {lines}
+    <div class="stamp seal">Ask before you build</div>
+</div>
+"""
+
+st.markdown(
+    textwrap.dedent(sample_html),
+    unsafe_allow_html=True
+)
 
 
 # ---------------- USER INPUT ----------------
@@ -183,13 +300,11 @@ if st.session_state.get("generated_brief", False):
         st.subheader("Confirmed Requirements")
 
         if brief.confirmed_requirements:
-
             for item in brief.confirmed_requirements:
 
                 st.write(f"**{item.title}:** {item.value}")
 
                 for quote_id in item.quote_ids:
-
                     quote = next(
                         (q for q in brief.original_quotes if q.id == quote_id),
                         None
@@ -197,7 +312,6 @@ if st.session_state.get("generated_brief", False):
 
                     if quote:
                         st.caption(f'Original evidence: "{quote.text}"')
-
         else:
             st.info("No confirmed requirements yet.")
 
@@ -208,10 +322,8 @@ if st.session_state.get("generated_brief", False):
         st.subheader("Unclear Details")
 
         if brief.unclear_details:
-
             for item in brief.unclear_details:
                 st.warning(f"**{item.title}:** {item.reason}")
-
         else:
             st.success("No unclear details detected.")
 
@@ -222,10 +334,8 @@ if st.session_state.get("generated_brief", False):
         st.subheader("Missing Decisions")
 
         if brief.missing_decisions:
-
             for item in brief.missing_decisions:
                 st.write(f"• {item.title} — {item.criticality.value}")
-
         else:
             st.success("No missing decisions detected.")
 
@@ -236,7 +346,6 @@ if st.session_state.get("generated_brief", False):
         st.subheader("Deliverables Checklist")
 
         for item in brief.deliverables:
-
             label = (
                 f"{item.title} — "
                 f"{item.task_state.replace('_', ' ')}"
@@ -251,10 +360,8 @@ if st.session_state.get("generated_brief", False):
         st.subheader("Questions for the Client")
 
         if brief.client_questions:
-
             for i, question in enumerate(brief.client_questions, 1):
                 st.write(f"{i}. {question.text}")
-
         else:
             st.success("No questions currently required.")
 
