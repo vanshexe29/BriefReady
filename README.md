@@ -1,10 +1,10 @@
-\# BriefReady
+# BriefReady
 
-\### From vague client requests to execution-ready project briefs.
+### From vague client requests to execution-ready project briefs.
 
 
 
-\*\*Ask Before You Build.\*\*
+**Ask Before You Build.**
 
 
 
@@ -20,67 +20,67 @@ BriefReady helps solve this problem by converting unstructured client requests i
 
 
 
-\## Key Features
+## Key Features
 
 
 
-\- \*\*AI-Powered Requirement Extraction:\*\* Extracts project requirements from natural-language client messages.
+- **AI-Powered Requirement Extraction:** Extracts project requirements from natural-language client messages.
 
-\- \*\*Evidence-Based Analysis:\*\* Preserves original client statements as evidence for extracted requirements.
+- **Evidence-Based Analysis:** Preserves original client statements as evidence for extracted requirements.
 
-\- \*\*Requirement Classification:\*\* Separates confirmed requirements, unclear details, and missing decisions.
+- **Requirement Classification:** Separates confirmed requirements, unclear details, and missing decisions.
 
-\- \*\*Conflict Detection:\*\* Identifies potentially conflicting requirement statements for review.
+- **Conflict Detection:** Identifies potentially conflicting requirement statements for review.
 
-\- \*\*Deliverables Checklist:\*\* Organises project requirements into an actionable checklist.
+- **Deliverables Checklist:** Organises project requirements into an actionable checklist.
 
-\- \*\*Client Clarification Questions:\*\* Generates questions to resolve missing or ambiguous information.
+- **Client Clarification Questions:** Generates questions to resolve missing or ambiguous information.
 
-\- \*\*Editable Final Brief:\*\* Allows freelancers to review and modify the proposed brief before sharing it.
+- **Editable Final Brief:** Allows freelancers to review and modify the proposed brief before sharing it.
 
-\- \*\*Readiness Assessment:\*\* Provides a project readiness status and checklist coverage indicator.
-
-
-
-\## How It Works
+- **Readiness Assessment:** Provides a project readiness status and checklist coverage indicator.
 
 
 
-1\. Paste the client's original project description.
-
-2\. The AI extracts relevant project requirements.
-
-3\. The rule-based decision engine classifies extracted information.
-
-4\. BriefReady identifies unclear details and missing decisions.
-
-5\. A deliverables checklist and clarification questions are generated.
-
-6\. Review and edit the final brief before sharing it with the client.
+## How It Works
 
 
 
-\## Technology Stack
+1. Paste the client's original project description.
+
+2. The AI extracts relevant project requirements.
+
+3. The rule-based decision engine classifies extracted information.
+
+4. BriefReady identifies unclear details and missing decisions.
+
+5. A deliverables checklist and clarification questions are generated.
+
+6. Review and edit the final brief before sharing it with the client.
 
 
 
-\- Python
-
-\- Streamlit
-
-\- Google Gemini API
-
-\- Pytest
-
-\- Git and GitHub
+## Technology Stack
 
 
 
-\## System Architecture
+- Python
+
+- Streamlit
+
+- Google Gemini API
+
+- Pytest
+
+- Git and GitHub
 
 
 
-\*\*Client Input → Gemini AI Extraction → Structured Requirement Data → Rule-Based Decision Engine → Project Analysis → Editable Final Brief\*\*
+## System Architecture
+
+
+
+**Client Input → Gemini AI Extraction → Structured Requirement Data → Rule-Based Decision Engine → Project Analysis → Editable Final Brief**
 
 
 
@@ -92,7 +92,7 @@ The freelancer remains responsible for reviewing and approving the final require
 
 
 
-\## Project Structure
+## Project Structure
 
 
 
@@ -112,7 +112,7 @@ BriefReady/
 
 ├── prompts/
 
-│   └── module0\_smoke\_test.txt
+│   └── module0_smoke_test.txt
 
 │
 
@@ -120,11 +120,11 @@ BriefReady/
 
 │   ├── core/
 
-│   │   ├── brief\_service.py
+│   │   ├── brief_service.py
 
 │   │   ├── checklist.py
 
-│   │   └── decision\_engine.py
+│   │   └── decision_engine.py
 
 │   │
 
@@ -138,21 +138,21 @@ BriefReady/
 
 └── tests/
 
-&#x20;   ├── test\_gemini\_client.py
+&#x20;   ├── test_gemini_client.py
 
-&#x20;   ├── test\_checklist.py
+&#x20;   ├── test_checklist.py
 
-&#x20;   └── test\_decision\_engine.py
+&#x20;   └── test_decision_engine.py
 
 ```
 
 
 
-\## Local Setup
+## Local Setup
 
 
 
-\### 1. Clone the repository
+### 1. Clone the repository
 
 
 
@@ -166,7 +166,7 @@ cd BriefReady
 
 
 
-\### 2. Create a virtual environment
+### 2. Create a virtual environment
 
 
 
@@ -190,7 +190,7 @@ Activate it on Windows:
 
 
 
-\### 3. Install dependencies
+### 3. Install dependencies
 
 
 
@@ -202,7 +202,7 @@ pip install -r requirements.txt
 
 
 
-\### 4. Configure the Gemini API key
+### 4. Configure the Gemini API key
 
 
 
@@ -212,9 +212,9 @@ Create a `.streamlit/secrets.toml` file:
 
 ```toml
 
-GEMINI\_API\_KEY = "YOUR\_GEMINI\_API\_KEY"
+GEMINI_API_KEY = "YOUR_GEMINI_API_KEY"
 
-GEMINI\_MODEL = "gemini-3.5-flash-lite"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 ```
 
@@ -224,7 +224,7 @@ Never commit API keys or secret files to GitHub.
 
 
 
-\### 5. Run the application
+### 5. Run the application
 
 
 
@@ -236,7 +236,7 @@ streamlit run app.py
 
 
 
-\## Run Tests
+## Run Tests
 
 
 
@@ -252,17 +252,17 @@ python -m pytest -q
 
 
 
-\## Project Links
+## Project Links
 
 
 
-\- \*\*Live Application:\*\* https://briefready-jdmmczksbpy6xsb4suti5e.streamlit.app/
+- **Live Application:** https://briefready-jdmmczksbpy6xsb4suti5e.streamlit.app/
 
-\- \*\*GitHub Repository:\*\* https://github.com/vanshexe29/BriefReady
+- **GitHub Repository:** https://github.com/vanshexe29/BriefReady
 
 
 
-\## Design Philosophy
+## Design Philosophy
 
 
 
@@ -270,7 +270,7 @@ BriefReady follows a simple principle:
 
 
 
-\*\*AI understands. Rule Engine validates. Freelancer decides.\*\*
+**AI understands. Rule Engine validates. Freelancer decides.**
 
 
 
@@ -278,7 +278,7 @@ The goal is not to replace human decision-making but to help freelancers ask the
 
 
 
-\## Important Note
+## Important Note
 
 
 
