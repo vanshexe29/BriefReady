@@ -47,7 +47,7 @@ def test_valid_reply_and_request_shape():
 
     assert call(handler).items[0].slot == "mobile_support"
     assert sent[0]["store"] is False
-    assert sent[0]["model"] == "gemini-helium"
+    assert sent[0]["model"] == "gemini-3.5-flash-lite"
     assert sent[0]["response_format"]["schema"]["additionalProperties"] is False
 
 

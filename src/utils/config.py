@@ -16,7 +16,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SECRETS_PATH = PROJECT_ROOT / ".streamlit" / "secrets.toml"
 
 #: Models to be compared before the final choice. The first is the default.
-CANDIDATE_MODELS: tuple[str, ...] = ("gemini-helium", "gemini-3.5-flash-lite")
+CANDIDATE_MODELS: tuple[str, ...] = ("gemini-3.5-flash-lite", "gemini-helium")
 
 _PLACEHOLDER_KEY = "your-api-key-here"
 
