@@ -1,8 +1,9 @@
+
 from __future__ import annotations
 
 from typing import Any
 
-from src.core.checklist import get_checklist
+from src.core.checklist import get_checklist, get_slot_rule
 from src.core.decision_engine import classify_extraction
 from src.models.extraction import Extraction
 from src.models.response import (
@@ -83,10 +84,8 @@ def _question_for_decision(
         ),
 
         "shipping": (
-            (
-                "Will the store offer domestic shipping, international "
-                "shipping, both, or neither?"
-            )
+            "Will the store offer domestic shipping, international "
+            "shipping, both, or neither?"
             if status in {"unclear", "conflict"}
             else
             "Will orders be delivered to customers, collected in-store, "
@@ -158,7 +157,25 @@ def analyze_brief(
     )
 
     decisions = classify_extraction(extraction)
-    rules = get_checklist(extraction.project_type)
+
+    # Build the checklist from the project template.
+    rules = list(get_checklist(extraction.project_type))
+
+    # Keep conditional decision-engine slots aligned with deliverables.
+    # A website payment mention can create a payment_provider decision
+    # even when that slot is not part of the default website checklist.
+    if (
+        extraction.project_type == "website"
+        and any(
+            item.slot == "payment_provider"
+            for item in extraction.items
+        )
+        and not any(
+            rule.slot_id == "payment_provider"
+            for rule in rules
+        )
+    ):
+        rules.append(get_slot_rule("payment_provider"))
 
     quotes: list[OriginalQuote] = []
     item_quote: dict[int, str] = {}
@@ -230,7 +247,6 @@ def analyze_brief(
 
         if decision.status == "confirmed":
 
-            # Keep only positive, sufficiently clear requirements.
             valid_pairs = [
                 (item, qid)
                 for item, qid in pairs
@@ -239,7 +255,6 @@ def analyze_brief(
 
             if valid_pairs:
 
-                # Combine distinct values into one requirement.
                 combined_value = "; ".join(
                     dict.fromkeys(
                         item.value.strip()
@@ -248,7 +263,6 @@ def analyze_brief(
                     )
                 )
 
-                # Preserve all distinct original evidence quotes.
                 quote_ids = list(
                     dict.fromkeys(
                         qid
