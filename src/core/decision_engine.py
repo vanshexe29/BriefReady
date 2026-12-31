@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from src.core.checklist import get_checklist
+from src.core.checklist import get_checklist, get_slot_rule
 from src.models.extraction import Extraction, ExtractedItem, SlotId
 
 
@@ -60,7 +60,6 @@ def classify_slot(
     positive = [item for item in items if not item.negated]
     negative = [item for item in items if item.negated]
 
-    # Positive and negative statements contradict each other.
     if positive and negative:
         return SlotDecision(
             slot_id=slot_id,
@@ -72,7 +71,6 @@ def classify_slot(
             reason="The client has both requested and rejected this requirement.",
         )
 
-    # The client explicitly rejected this requirement.
     if negative:
         return SlotDecision(
             slot_id=slot_id,
@@ -84,9 +82,6 @@ def classify_slot(
             reason="The client explicitly rejected this requirement.",
         )
 
-    # Multiple compatible values are allowed for these slots.
-    # Different functionality features are not contradictions.
-    # For example: browsing products, adding to cart and online payment.
     multi_value_slots = {
         "pages",
         "functionality",
@@ -111,7 +106,6 @@ def classify_slot(
             reason="Multiple different values were provided for this requirement.",
         )
 
-    # Ambiguous statements must not be treated as confirmed.
     ambiguous_items = [
         item for item in positive if item.ambiguous
     ]
@@ -138,7 +132,6 @@ def classify_slot(
             or "The client's statement needs clarification.",
         )
 
-    # Combine all compatible confirmed values.
     return SlotDecision(
         slot_id=slot_id,
         title=title,
@@ -163,7 +156,15 @@ def classify_extraction(
 
     decisions = []
 
-    for rule in get_checklist(extraction.project_type):
+    rules = list(get_checklist(extraction.project_type))
+
+    # Include payment only when mentioned in a website brief.
+    if extraction.project_type == "website" and any(
+        item.slot == "payment_provider" for item in extraction.items
+    ):
+        rules.append(get_slot_rule("payment_provider"))
+
+    for rule in rules:
         matching_items = [
             item
             for item in extraction.items
