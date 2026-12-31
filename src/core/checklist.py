@@ -26,7 +26,7 @@ class SlotRule:
     applies_to: tuple[ProjectType, ...]
 
 
-# Single source of truth for all 12 checklist slots.
+# Single source of truth for all 13 checklist slots.
 CHECKLIST: tuple[SlotRule, ...] = (
     SlotRule(
         "purpose",
@@ -37,6 +37,12 @@ CHECKLIST: tuple[SlotRule, ...] = (
     SlotRule(
         "pages",
         "Required pages",
+        "blocker",
+        ("website", "online_store"),
+    ),
+    SlotRule(
+        "functionality",
+        "Required functionality",
         "blocker",
         ("website", "online_store"),
     ),

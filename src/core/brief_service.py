@@ -30,6 +30,11 @@ def _question_for_decision(
             "Which pages would you like on the website? For example, Home, "
             "About, Products, Contact and FAQ."
         ),
+        "functionality": (
+            "What specific features should the website include? For example, "
+            "contact forms, appointment booking, user accounts, search, "
+            "or other interactive features?"
+        ),
         "product_catalogue": (
             "Which products or product categories should be displayed, "
             "and what information should each product include?"

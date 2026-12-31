@@ -7,19 +7,23 @@ from src.core.checklist import (
 )
 
 
-def test_website_has_eight_slots():
+def test_website_has_nine_slots():
     checklist = get_checklist("website")
 
-    assert len(checklist) == 8
-    assert "product_catalogue" not in get_applicable_slot_ids("website")
-    assert "payment_provider" not in get_applicable_slot_ids("website")
-    assert "shipping" not in get_applicable_slot_ids("website")
+    assert len(checklist) == 9
+
+    slots = get_applicable_slot_ids("website")
+
+    assert "functionality" in slots
+    assert "product_catalogue" not in slots
+    assert "payment_provider" not in slots
+    assert "shipping" not in slots
 
 
-def test_online_store_has_twelve_slots():
+def test_online_store_has_thirteen_slots():
     checklist = get_checklist("online_store")
 
-    assert len(checklist) == 12
+    assert len(checklist) == 13
 
 
 def test_online_store_includes_ecommerce_slots():
@@ -29,6 +33,14 @@ def test_online_store_includes_ecommerce_slots():
     assert "payment_provider" in slots
     assert "currency" in slots
     assert "shipping" in slots
+
+
+def test_functionality_applies_to_both_project_types():
+    website_slots = get_applicable_slot_ids("website")
+    store_slots = get_applicable_slot_ids("online_store")
+
+    assert "functionality" in website_slots
+    assert "functionality" in store_slots
 
 
 def test_website_and_online_store_share_common_slots():
@@ -43,6 +55,13 @@ def test_payment_provider_is_blocker():
 
     assert rule.criticality == "blocker"
     assert rule.title == "Payment provider"
+
+
+def test_functionality_is_blocker():
+    rule = get_slot_rule("functionality")
+
+    assert rule.criticality == "blocker"
+    assert rule.title == "Required functionality"
 
 
 def test_unsupported_project_type_raises_error():

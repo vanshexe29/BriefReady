@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 SlotId = Literal[
     "purpose",
     "pages",
+    "functionality",
     "product_catalogue",
     "payment_provider",
     "currency",

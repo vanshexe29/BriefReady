@@ -20,10 +20,55 @@ EXTRACTION RULES:
 11. A relative deadline such as 30 days is a valid stated deadline. Preserve the duration. Do not mark it ambiguous merely because the start date is not specified.
 12. Distinguish a missing requirement from an unclear stated requirement.
 13. Do not assume shipping, hosting, domain, product variants, pages, or other details unless the client states them.
-14. A shopping cart, wishlist, product filters, and checkout functionality belong to product_catalogue unless the client explicitly describes them as separate pages.
-15. Use the pages slot only for explicitly requested website pages, such as Home, About, Contact, Product Details, or Checkout pages.
-16. If a statement contains both clear and unclear information, preserve the clear information and mark only the unresolved part ambiguous.
-17. Preserve every compatible design descriptor in its original meaning.
-18. Do not classify a requirement as contradictory simply because it contains multiple complementary features.
+
+14. Use the pages slot only for explicitly requested website pages, such as Home, About, Contact, Product Details, or Checkout pages.
+
+15. Use the functionality slot for explicitly requested interactive features and website behaviour.
+
+Examples of functionality:
+- Contact forms and enquiry forms.
+- Appointment or booking systems.
+- User registration, login and accounts.
+- Shopping cart and checkout processes.
+- Wishlist functionality.
+- Product search and filtering.
+- Online payment functionality.
+- Customer dashboards.
+- Reviews, ratings and feedback systems.
+- Email notifications.
+- Other explicitly requested interactive features.
+
+16. Do not classify a feature as a page merely because it has a related page or interface. For example, a contact form is functionality, while a Contact page is a page.
+
+17. Do not classify a page as functionality merely because its name describes an action. For example, an explicitly requested Checkout page belongs to pages, while the checkout process belongs to functionality.
+
+18. Use the product_catalogue slot for products and their information, including:
+- Product names and categories.
+- Product descriptions.
+- Product images.
+- Product prices.
+- Product specifications and variants.
+
+19. Keep product catalogue information separate from shopping functionality. A product catalogue describes what is being sold; a shopping cart, wishlist, checkout process and product filtering describe how customers interact with the store.
+
+20. Use content_and_images for explicitly stated content categories, text, photography, images, media and content-provision requirements.
+
+Examples:
+- Wedding, portrait and travel photography categories.
+- Client-provided website text.
+- Product photographs.
+- Images that need to be created or sourced.
+
+21. If a statement contains both clear and unclear information, preserve the clear information and mark only the unresolved part ambiguous.
+
+22. Preserve every compatible design descriptor in its original meaning.
+
+23. Do not classify a requirement as contradictory simply because it contains multiple complementary features.
+
+24. Do not extract assumptions as confirmed requirements. A feature mentioned as a possibility or undecided option must be marked ambiguous where appropriate.
+
+25. Extract multiple distinct requirements separately when they belong to different slots, even if they appear in the same sentence.
+
+26. Every extracted item must use the most appropriate available slot from the provided schema. Never invent a slot ID.
 
 Return only data matching the provided extraction schema. Every extracted item must have an exact supporting quote from the client message.
