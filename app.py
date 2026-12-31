@@ -1,7 +1,12 @@
 
 import streamlit as st
-import textwrap
-from src.core.brief_service import analyze_brief
+
+from src.core.brief_service import analyze_brief, apply_review
+from src.utils.config import ConfigError, load_settings
+from src.services.gemini_errors import GeminiError
+
+
+# ---------------- PAGE CONFIG ----------------
 
 st.set_page_config(
     page_title="BriefReady",
@@ -9,7 +14,8 @@ st.set_page_config(
     layout="wide"
 )
 
-# ---------------- DESIGN AND ANIMATION ----------------
+
+# ---------------- LOOK AND ANIMATION ----------------
 
 css = """
 @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap');
@@ -24,13 +30,16 @@ header[data-testid="stHeader"] {
     background: transparent;
 }
 
-.stApp h1, .stApp h2, .stApp h3,
-.stApp p, .stApp label {
+.stApp h1, .stApp h2, .stApp h3, .stApp p, .stApp label {
     color: #141414;
     font-family: 'Newsreader', Georgia, serif;
 }
 
-.stTextArea textarea {
+.stApp p, .stApp label {
+    font-size: 1.12rem;
+}
+
+.stTextArea textarea, .stTextInput input {
     background: #fff !important;
     color: #141414 !important;
     -webkit-text-fill-color: #141414;
@@ -61,6 +70,15 @@ header[data-testid="stHeader"] {
     color: #141414 !important;
 }
 
+[data-testid="stCode"] pre {
+    background: #fff !important;
+}
+
+[data-testid="stCode"] code,
+[data-testid="stCode"] code span {
+    color: #141414 !important;
+}
+
 .sheet {
     background: #fff;
     padding: clamp(20px, 5vw, 56px);
@@ -73,12 +91,6 @@ header[data-testid="stHeader"] {
     font-weight: 700;
     line-height: 1;
     letter-spacing: -.03em;
-}
-
-.tagline {
-    margin-top: 14px;
-    font-size: 1.15rem;
-    color: #555;
 }
 
 .from {
@@ -147,59 +159,21 @@ header[data-testid="stHeader"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .hl, .pen, .stamp {
-        animation: none;
-    }
-
     .hl {
+        animation: none;
         background-size: 100% 70%;
     }
 
     .pen {
+        animation: none;
         clip-path: none;
+    }
+
+    .stamp {
+        animation: none;
     }
 }
 """
-
-st.markdown(
-    f"<style>{textwrap.dedent(css)}</style>",
-    unsafe_allow_html=True
-)
-
-
-# ---------------- HEADER ----------------
-
-header_html = """
-<div class="sheet">
-    <div class="brand">BriefReady</div>
-    <div class="tagline">
-        From vague client requests to execution-ready project briefs.
-    </div>
-    <br>
-    <div class="stamp seal">ASK BEFORE YOU BUILD</div>
-</div>
-"""
-
-st.markdown(
-    textwrap.dedent(header_html),
-    unsafe_allow_html=True
-)
-
-
-# ---------------- INTRODUCTION ----------------
-
-st.subheader("Turn unclear requests into clear requirements.")
-
-st.write(
-    "Paste a client's project description. "
-    "BriefReady extracts requirements, identifies missing decisions, "
-    "and prepares questions before development begins."
-)
-
-st.divider()
-
-
-# ---------------- ANIMATED EXAMPLE ----------------
 
 demo = [
     ("We need a website for our college event.", "#d6f23c", "✓ confirmed"),
@@ -210,30 +184,133 @@ demo = [
 ]
 
 lines = "".join(
-    f'<div class="line">'
-    f'<div><span class="hl" style="--c:{color};animation-delay:{i * 1.1:.1f}s">{statement}</span></div>'
-    f'<div class="pen" style="animation-delay:{i * 1.1 + .5:.1f}s">{note}</div>'
-    f'</div>'
-    for i, (statement, color, note) in enumerate(demo)
+    f'<div class="line"><div><span class="hl" style="--c:{color};animation-delay:{i * 1.1:.1f}s">{text}</span></div>'
+    f'<div class="pen" style="animation-delay:{i * 1.1 + .5:.1f}s">{note}</div></div>'
+    for i, (text, color, note) in enumerate(demo)
 )
 
-sample_html = f"""
-<div class="sheet">
-    <div style="font-size:1.6rem;font-weight:700;">
-        A sample client message, checked line by line
-    </div>
-    <div class="from">
-        How BriefReady understands a vague request
-    </div>
-    {lines}
-    <div class="stamp seal">Ask before you build</div>
-</div>
-"""
+st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
 
 st.markdown(
-    textwrap.dedent(sample_html),
+    f'<div class="sheet"><div class="brand">BriefReady</div>'
+    f'<div class="from">A sample client message, checked line by line</div>'
+    f'{lines}<div class="stamp seal">Ask before you build</div></div>',
     unsafe_allow_html=True
 )
+
+
+# ---------------- INTRODUCTION ----------------
+
+st.subheader("From vague requests to execution-ready projects.")
+
+st.write(
+    "Turn unclear client requests into structured requirements "
+    "and actionable project briefs."
+)
+
+st.divider()
+
+
+# ---------------- HELPER FUNCTIONS ----------------
+
+def enum_value(value):
+    return value.value if hasattr(value, "value") else str(value)
+
+
+def format_brief(brief, original_request):
+    sections = [
+        "BRIEFREADY — PROJECT BRIEF",
+        "",
+        f"Project type: {enum_value(brief.project_type)}",
+        f"Readiness: {enum_value(brief.readiness)}",
+        f"Coverage: {brief.coverage_percent}%",
+        f"Provisional: {'Yes' if brief.is_provisional else 'No'}",
+        "",
+        "1. CONFIRMED REQUIREMENTS"
+    ]
+
+    for item in brief.confirmed_requirements:
+        sections.append(f"- {item.title}: {item.value}")
+
+    sections.extend(["", "2. UNCLEAR DETAILS"])
+
+    for item in brief.unclear_details:
+        sections.append(f"- {item.title}")
+
+        if item.stated_value:
+            sections.append(f"  Stated value: {item.stated_value}")
+
+        sections.append(f"  Reason: {item.reason}")
+        sections.append(
+            f"  Criticality: {enum_value(item.criticality)}"
+        )
+
+    sections.extend(["", "3. MISSING DECISIONS"])
+
+    for item in brief.missing_decisions:
+        sections.append(
+            f"- {item.title} ({enum_value(item.criticality)})"
+        )
+
+    sections.extend(["", "4. ORIGINAL REQUEST", original_request])
+    sections.extend(["", "5. ORIGINAL REQUEST EVIDENCE"])
+
+    for quote in brief.original_quotes:
+        sections.append(f'- "{quote.text}"')
+
+    sections.extend(["", "6. DELIVERABLES CHECKLIST"])
+
+    for item in brief.deliverables:
+        status = (
+            "Ready to start"
+            if item.task_state == "start_now"
+            else "Blocked"
+        )
+
+        sections.append(f"- [ ] {item.title} — {status}")
+        sections.append(f"  {item.description}")
+
+        if item.blocked_reason:
+            sections.append(
+                f"  Blocked because: {enum_value(item.blocked_reason)}"
+            )
+
+        for criterion in item.definition_of_done:
+            sections.append(f"  - Done when: {criterion}")
+
+    sections.extend(["", "7. QUESTIONS FOR CLIENT"])
+
+    for question in brief.client_questions:
+        sections.append(f"- {question.text}")
+
+    sections.extend(["", "8. PENDING HUMAN REVIEW"])
+
+    if brief.pending_review:
+        for item in brief.pending_review:
+            sections.append(
+                f"- {item.title}: {item.proposed_value}"
+            )
+
+            if item.problem:
+                sections.append(f"  Attention: {item.problem}")
+    else:
+        sections.append("No pending proposals.")
+
+    if brief.review_notes:
+        sections.extend(["", "9. REVIEW NOTES"])
+
+        for note in brief.review_notes:
+            sections.append(f"- {note}")
+
+    return "\n".join(sections)
+
+
+def show_evidence(quote_ids, quote_map):
+    for quote_id in quote_ids:
+        quote = quote_map.get(quote_id)
+
+        if quote:
+            st.caption(f'Original evidence: "{quote}"')
 
 
 # ---------------- USER INPUT ----------------
@@ -242,193 +319,438 @@ st.header("Submit Your Client Request")
 
 client_request = st.text_area(
     "Paste the project description here",
-    placeholder="Example: I need an e-commerce website with online payments...",
+    placeholder="Example: I need an event registration website...",
     height=200
 )
 
+
+# ---------------- GENERATE BRIEF ----------------
+
 if st.button("Generate Project Brief", type="primary"):
-    if client_request.strip():
-        st.session_state.generated_brief = True
-        st.session_state.pop("edited_brief", None)
-        st.session_state.pop("analysis_result", None)
-        st.session_state.pop("analysed_request", None)
-    else:
+
+    if not client_request.strip():
         st.warning("Please enter a client request first.")
 
-
-# ---------------- BRIEF GENERATION ----------------
-
-if st.session_state.get("generated_brief", False):
-
-    if st.session_state.get("analysed_request") != client_request:
-
+    else:
         try:
-            with st.spinner("Analysing your brief with Gemini..."):
-                st.session_state.analysis_result = analyze_brief(client_request)
-                st.session_state.analysed_request = client_request
-                st.session_state.edited_brief = ""
+            with st.spinner(
+                "Analysing your request and preparing your brief..."
+            ):
+                settings = load_settings()
 
-        except Exception as exc:
-            st.session_state.analysis_result = None
-            st.error(f"Analysis failed: {exc}")
+                response = analyze_brief(
+                    client_request.strip(),
+                    settings=settings
+                )
 
-    brief = st.session_state.get("analysis_result")
+            # Clear old review widget values.
+            for key in list(st.session_state.keys()):
+                if key.startswith("review_"):
+                    del st.session_state[key]
 
-    if brief:
-
-        st.divider()
-        st.header("Project Brief Analysis")
-
-        # READINESS
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-            st.metric("Readiness", brief.readiness.value)
-
-        with col2:
-            st.metric("Checklist Coverage", f"{brief.coverage_percent}%")
-
-        st.progress(brief.coverage_percent / 100)
-
-        st.caption(f"Project type: {brief.project_type}")
-
-        st.divider()
-
-        # CONFIRMED REQUIREMENTS
-
-        st.subheader("Confirmed Requirements")
-
-        if brief.confirmed_requirements:
-            for item in brief.confirmed_requirements:
-
-                st.write(f"**{item.title}:** {item.value}")
-
-                for quote_id in item.quote_ids:
-                    quote = next(
-                        (q for q in brief.original_quotes if q.id == quote_id),
-                        None
-                    )
-
-                    if quote:
-                        st.caption(f'Original evidence: "{quote.text}"')
-        else:
-            st.info("No confirmed requirements yet.")
-
-        st.divider()
-
-        # UNCLEAR DETAILS
-
-        st.subheader("Unclear Details")
-
-        if brief.unclear_details:
-            for item in brief.unclear_details:
-                st.warning(f"**{item.title}:** {item.reason}")
-        else:
-            st.success("No unclear details detected.")
-
-        st.divider()
-
-        # MISSING DECISIONS
-
-        st.subheader("Missing Decisions")
-
-        if brief.missing_decisions:
-            for item in brief.missing_decisions:
-                st.write(f"• {item.title} — {item.criticality.value}")
-        else:
-            st.success("No missing decisions detected.")
-
-        st.divider()
-
-        # DELIVERABLES
-
-        st.subheader("Deliverables Checklist")
-
-        for item in brief.deliverables:
-            label = (
-                f"{item.title} — "
-                f"{item.task_state.replace('_', ' ')}"
+            new_brief_text = format_brief(
+                response,
+                client_request.strip()
             )
 
-            st.checkbox(label, key=f"task_{item.id}")
+            st.session_state.brief_response = response
+            st.session_state.original_request = client_request.strip()
+            st.session_state.edited_brief = new_brief_text
+            st.session_state.final_brief_editor = new_brief_text
 
-        st.divider()
+            st.success("Your project brief has been generated!")
 
-        # CLIENT QUESTIONS
+        except ConfigError as exc:
+            st.error(f"Configuration problem: {exc}")
 
-        st.subheader("Questions for the Client")
+            st.info(
+                "Check that your Gemini API key is configured "
+                "in .streamlit/secrets.toml."
+            )
 
-        if brief.client_questions:
-            for i, question in enumerate(brief.client_questions, 1):
-                st.write(f"{i}. {question.text}")
-        else:
-            st.success("No questions currently required.")
+        except GeminiError as exc:
+            st.error(str(exc))
 
-        st.divider()
+            if exc.detail:
+                with st.expander("Technical details"):
+                    st.code(exc.detail)
 
-        # REVIEW NOTES
+        except ValueError as exc:
+            st.error(str(exc))
 
-        st.subheader("Review Notes")
+        except Exception as exc:
+            st.error("Something went wrong while generating the brief.")
 
-        for note in brief.review_notes:
-            st.caption(note)
+            with st.expander("Technical details"):
+                st.code(f"{type(exc).__name__}: {exc}")
 
-        st.divider()
 
-        # EDITABLE FINAL BRIEF
+# ---------------- DISPLAY REAL BACKEND RESPONSE ----------------
 
-        st.header("Editable Final Brief")
+if "brief_response" in st.session_state:
 
-        generated = [
-            f"PROJECT TYPE: {brief.project_type}",
-            f"READINESS: {brief.readiness.value}",
-            "",
-            "CONFIRMED REQUIREMENTS:"
-        ]
+    brief = st.session_state.brief_response
+    original_request = st.session_state.original_request
 
-        generated += [
-            f"- {x.title}: {x.value}"
-            for x in brief.confirmed_requirements
-        ]
+    st.divider()
+    st.header("Generated Project Brief")
 
-        generated += ["", "UNCLEAR DETAILS:"]
+    st.markdown(
+        '<div class="stamp">Backend analysis complete</div>',
+        unsafe_allow_html=True
+    )
 
-        generated += [
-            f"- {x.title}: {x.reason}"
-            for x in brief.unclear_details
-        ]
+    # -------- OVERVIEW --------
 
-        generated += ["", "MISSING DECISIONS:"]
+    st.subheader("Project Overview")
 
-        generated += [
-            f"- {x.title}"
-            for x in brief.missing_decisions
-        ]
+    col1, col2, col3 = st.columns(3)
 
-        generated += ["", "DELIVERABLES:"]
+    col1.metric(
+        "Readiness",
+        enum_value(brief.readiness).replace("_", " ")
+    )
 
-        generated += [
-            f"- {x.title} [{x.task_state}]"
-            for x in brief.deliverables
-        ]
+    col2.metric(
+        "Coverage",
+        f"{brief.coverage_percent}%"
+    )
 
-        generated += ["", "QUESTIONS FOR CLIENT:"]
+    col3.metric(
+        "Project Type",
+        enum_value(brief.project_type).replace("_", " ")
+    )
 
-        generated += [
-            f"- {x.text}"
-            for x in brief.client_questions
-        ]
-
-        if not st.session_state.get("edited_brief"):
-            st.session_state.edited_brief = "\n".join(generated)
-
-        st.text_area(
-            "Edit and finalise your brief",
-            key="edited_brief",
-            height=400
+    if brief.is_provisional:
+        st.warning(
+            "This brief is provisional. Some requirements still need "
+            "clarification or human review."
         )
 
-        st.caption(
-            "Select the final brief text and press Ctrl+C to copy it."
+    for note in brief.review_notes:
+        st.info(note)
+
+    quote_map = {
+        quote.id: quote.text
+        for quote in brief.original_quotes
+    }
+
+    # -------- CONFIRMED REQUIREMENTS --------
+
+    st.subheader("1. Confirmed Requirements")
+
+    if brief.confirmed_requirements:
+        for item in brief.confirmed_requirements:
+            with st.container(border=True):
+                st.markdown(f"**{item.title}**")
+                st.write(item.value)
+                show_evidence(item.quote_ids, quote_map)
+    else:
+        st.info("No confirmed requirements identified.")
+
+    # -------- UNCLEAR DETAILS --------
+
+    st.subheader("2. Unclear Details")
+
+    if brief.unclear_details:
+        for item in brief.unclear_details:
+            with st.container(border=True):
+                st.markdown(f"**{item.title}**")
+
+                if item.stated_value:
+                    if "\nClient rejects: " in item.stated_value:
+                        wants, rejects = item.stated_value.split(
+                            "\nClient rejects: ", 1
+                        )
+
+                        st.markdown(f"**{wants}**")
+                        st.markdown(f"**Client rejects:** {rejects}")
+
+                    else:
+                        st.markdown(
+                            f"**Client's stated requirement:** "
+                            f"{item.stated_value}"
+                        )
+
+                st.write(f"Why unclear: {item.reason}")
+
+                st.caption(
+                    f"Criticality: {enum_value(item.criticality)}"
+                )
+
+                show_evidence(item.quote_ids, quote_map)
+
+    else:
+        st.success("No unclear details identified.")
+
+    # -------- MISSING DECISIONS --------
+
+    st.subheader("3. Missing Decisions")
+
+    if brief.missing_decisions:
+        for item in brief.missing_decisions:
+            with st.container(border=True):
+                st.markdown(f"**{item.title}**")
+
+                st.caption(
+                    f"Criticality: {enum_value(item.criticality)}"
+                )
+
+    else:
+        st.success("No missing decisions identified.")
+
+    # -------- ORIGINAL EVIDENCE --------
+
+    st.subheader("4. Original Request Evidence")
+
+    st.caption(
+        "These are verified excerpts from the submitted source message."
+    )
+
+    if brief.original_quotes:
+        for quote in brief.original_quotes:
+            st.info(quote.text)
+
+    else:
+        st.write("No evidence excerpts returned.")
+
+    # -------- DELIVERABLES --------
+
+    st.subheader("5. Deliverables Checklist")
+
+    if brief.deliverables:
+        for item in brief.deliverables:
+            with st.container(border=True):
+                st.markdown(f"**{item.title}**")
+                st.write(item.description)
+
+                if item.task_state == "start_now":
+                    st.success("Ready to start")
+
+                else:
+                    st.warning("Blocked — needs further action")
+
+                if item.blocked_reason:
+                    st.caption(
+                        f"Reason: {enum_value(item.blocked_reason)}"
+                    )
+
+                if item.definition_of_done:
+                    st.markdown("**Definition of done**")
+
+                    for criterion in item.definition_of_done:
+                        st.write(f"- {criterion}")
+
+                if item.waiting_on_slot_ids:
+                    st.caption(
+                        "Waiting on: "
+                        + ", ".join(
+                            str(slot)
+                            for slot in item.waiting_on_slot_ids
+                        )
+                    )
+
+                if item.depends_on:
+                    st.caption(
+                        "Depends on: " + ", ".join(item.depends_on)
+                    )
+
+    else:
+        st.info("No deliverables returned.")
+
+    # -------- CLIENT QUESTIONS --------
+
+    st.subheader("6. Questions for Client")
+
+    questions = sorted(
+        brief.client_questions,
+        key=lambda question: question.rank
+    )
+
+    if questions:
+        for question in questions:
+            st.markdown(
+                f"**{question.rank}. {question.text}**"
+            )
+
+    else:
+        st.write("No client questions generated.")
+
+    # -------- CONFLICTS AND CLARIFICATIONS --------
+
+    st.subheader("7. Conflicts & Important Clarifications")
+
+    if brief.unclear_details:
+        st.warning(
+            "These requirements need clarification before they "
+            "can be treated as implementation-ready."
         )
+
+        for item in brief.unclear_details:
+            with st.container(border=True):
+                st.markdown(f"**{item.title}**")
+
+                if item.stated_value:
+                    if "\nClient rejects: " in item.stated_value:
+                        wants, rejects = item.stated_value.split(
+                            "\nClient rejects: ", 1
+                        )
+
+                        st.markdown(f"**{wants}**")
+                        st.markdown(f"**Client rejects:** {rejects}")
+
+                    else:
+                        st.write(
+                            f"**Client's stated requirement:** "
+                            f"{item.stated_value}"
+                        )
+
+                st.write(
+                    f"**Why clarification is needed:** {item.reason}"
+                )
+
+                st.caption(
+                    f"Criticality: {enum_value(item.criticality)}"
+                )
+
+                show_evidence(item.quote_ids, quote_map)
+
+    else:
+        st.success("No unclear requirements identified.")
+
+    # -------- PENDING REVIEW --------
+
+    st.subheader("8. Pending Human Review")
+
+    if brief.pending_review:
+        st.warning(
+            "These are AI proposals. They are not confirmed requirements "
+            "until reviewed."
+        )
+
+        for item in brief.pending_review:
+            with st.container(border=True):
+                st.markdown(f"**{item.title}**")
+                st.write(item.proposed_value)
+
+                if item.problem:
+                    st.caption(item.problem)
+
+                show_evidence(item.quote_ids, quote_map)
+
+    else:
+        st.success("No pending proposals.")
+
+    # -------- HUMAN REVIEW / EDITING --------
+
+    st.divider()
+    st.subheader("Review Confirmed Requirements")
+
+    st.write(
+        "You can edit confirmed requirement values before preparing "
+        "your final brief."
+    )
+
+    # Reset review widgets before they are created on this run.
+    if st.session_state.pop("reset_review_fields", False):
+        for key in list(st.session_state.keys()):
+            if key.startswith("review_"):
+                del st.session_state[key]
+
+    if brief.confirmed_requirements:
+
+        with st.form("requirement_review_form"):
+
+            edited_values = {}
+
+            for item in brief.confirmed_requirements:
+                edited_values[item.id] = st.text_input(
+                    item.title,
+                    value=item.value,
+                    key=f"review_{item.id}"
+                )
+
+            submitted = st.form_submit_button(
+                "Apply Requirement Changes"
+            )
+
+        if submitted:
+
+            decisions = {
+                item_id: {
+                    "action": "edit",
+                    "value": edited_value
+                }
+                for item_id, edited_value in edited_values.items()
+                if edited_value.strip()
+                and edited_value != next(
+                    item.value
+                    for item in brief.confirmed_requirements
+                    if item.id == item_id
+                )
+            }
+
+            if decisions:
+                try:
+                    updated_brief = apply_review(
+                        brief,
+                        decisions
+                    )
+
+                    new_brief_text = format_brief(
+                        updated_brief,
+                        original_request
+                    )
+
+                    st.session_state.brief_response = updated_brief
+                    st.session_state.edited_brief = new_brief_text
+                    st.session_state.final_brief_editor = new_brief_text
+
+                    # Clear review fields on the next rerun.
+                    st.session_state.reset_review_fields = True
+
+                    st.success(
+                        "Your requirement changes have been applied."
+                    )
+
+                    st.rerun()
+
+                except ValueError as exc:
+                    st.error(str(exc))
+
+            else:
+                st.info("No changes detected.")
+
+    else:
+        st.info("There are no confirmed requirements to edit yet.")
+
+    # -------- FINAL EDITABLE BRIEF --------
+
+    st.divider()
+    st.subheader("9. Final Brief — Ready to Copy")
+
+    st.write(
+        "Review the generated document below. You can make additional "
+        "manual edits before copying it."
+    )
+
+    # Initialize the editor only if it does not already exist.
+    if "final_brief_editor" not in st.session_state:
+        st.session_state.final_brief_editor = format_brief(
+            brief,
+            original_request
+        )
+
+    st.text_area(
+        "Edit your final project brief",
+        height=500,
+        key="final_brief_editor"
+    )
+
+    st.session_state.edited_brief = (
+        st.session_state.final_brief_editor
+    )
+
+    st.caption(
+        "The final text is editable above. Copy it when you're satisfied."
+    )
