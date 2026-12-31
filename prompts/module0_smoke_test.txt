@@ -94,4 +94,18 @@ Incorrect:
 
 31. Never use ambiguity or conflict as a substitute for combining multiple compatible requirements.
 
+32. CRITICAL EVIDENCE RULE: Every evidence quote must be an exact, continuous substring of the original client message.
+
+33. Never combine separate sentences or non-adjacent text fragments into one evidence quote.
+
+34. If two compatible requirements appear in different sentences, use separate extracted items with their respective exact quotes.
+
+35. Never remove, insert, rearrange, paraphrase or correct words inside an evidence quote.
+
+36. Before returning the extraction, verify that every quote can be found character-for-character and continuously in the original client message.
+
+37. If a requirement needs multiple pieces of evidence from different locations, represent them using separate extracted items rather than combining the text into one quote.
+
+38. Keep the extracted value concise and meaningful, but keep the evidence quote unchanged.
+
 Return only data matching the provided extraction schema. Every extracted item must have an exact supporting quote from the client message.

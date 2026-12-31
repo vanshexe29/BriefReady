@@ -1,4 +1,3 @@
-
 """Deterministic decision engine for extracted client requirements.
 
 Gemini extracts statements.
@@ -85,17 +84,23 @@ def classify_slot(
             reason="The client explicitly rejected this requirement.",
         )
 
-    # Different positive values may indicate contradictory instructions.
-    # Design descriptions can be complementary, so don't flag them automatically.
-    normalized_values = {_normalize(item.value) for item in positive}
-
-    if len(normalized_values) > 1 and slot_id not in {
+    # Multiple compatible values are allowed for these slots.
+    # Different functionality features are not contradictions.
+    # For example: browsing products, adding to cart and online payment.
+    multi_value_slots = {
         "pages",
+        "functionality",
         "product_catalogue",
         "content_and_images",
         "shipping",
         "design_direction",
-    }:
+    }
+
+    normalized_values = {
+        _normalize(item.value) for item in positive
+    }
+
+    if len(normalized_values) > 1 and slot_id not in multi_value_slots:
         return SlotDecision(
             slot_id=slot_id,
             title=title,
@@ -107,7 +112,9 @@ def classify_slot(
         )
 
     # Ambiguous statements must not be treated as confirmed.
-    ambiguous_items = [item for item in positive if item.ambiguous]
+    ambiguous_items = [
+        item for item in positive if item.ambiguous
+    ]
 
     if ambiguous_items:
         reasons = list(
@@ -123,23 +130,30 @@ def classify_slot(
             title=title,
             criticality=criticality,
             status="unclear",
-            value=positive[0].value if positive else None,
+            value="; ".join(
+                dict.fromkeys(item.value for item in positive)
+            ) if positive else None,
             items=tuple(items),
             reason=" ".join(reasons)
             or "The client's statement needs clarification.",
         )
 
+    # Combine all compatible confirmed values.
     return SlotDecision(
         slot_id=slot_id,
         title=title,
         criticality=criticality,
         status="confirmed",
-        value="; ".join(dict.fromkeys(item.value for item in positive)),
+        value="; ".join(
+            dict.fromkeys(item.value for item in positive)
+        ),
         items=tuple(items),
     )
 
 
-def classify_extraction(extraction: Extraction) -> tuple[SlotDecision, ...]:
+def classify_extraction(
+    extraction: Extraction,
+) -> tuple[SlotDecision, ...]:
     """Classify every applicable checklist slot for the project."""
 
     if extraction.project_type == "unsupported":
@@ -151,7 +165,8 @@ def classify_extraction(extraction: Extraction) -> tuple[SlotDecision, ...]:
 
     for rule in get_checklist(extraction.project_type):
         matching_items = [
-            item for item in extraction.items
+            item
+            for item in extraction.items
             if item.slot == rule.slot_id
         ]
 
