@@ -6,8 +6,15 @@ from src.core.checklist import get_checklist
 from src.core.decision_engine import classify_extraction
 from src.models.extraction import Extraction
 from src.models.response import (
-    BriefResponse, ClientQuestion, ConfirmedRequirement, Deliverable,
-    MissingDecision, OriginalQuote, PendingItem, Readiness, SourceDocument,
+    BriefResponse,
+    ClientQuestion,
+    ConfirmedRequirement,
+    Deliverable,
+    MissingDecision,
+    OriginalQuote,
+    PendingItem,
+    Readiness,
+    SourceDocument,
     UnclearDetail,
 )
 from src.services.gemini_client import create_client, generate_structured
@@ -76,6 +83,12 @@ def _question_for_decision(
         ),
 
         "shipping": (
+            (
+                "Will the store offer domestic shipping, international "
+                "shipping, both, or neither?"
+            )
+            if status in {"unclear", "conflict"}
+            else
             "Will orders be delivered to customers, collected in-store, "
             "or should both options be available?"
         ),
@@ -105,7 +118,7 @@ def _question_for_decision(
     return questions.get(
         slot,
         f"Could you please clarify your requirements for "
-        f"{slot.replace('_', ' ')}?"
+        f"{slot.replace('_', ' ')}?",
     )
 
 
@@ -151,6 +164,7 @@ def analyze_brief(
     item_quote: dict[int, str] = {}
     pending: list[PendingItem] = []
 
+    # Verify every extracted quote against the original client message.
     for i, item in enumerate(extraction.items):
         start = client_message.find(item.quote)
 
@@ -216,19 +230,44 @@ def analyze_brief(
 
         if decision.status == "confirmed":
 
-            for n, (item, qid) in enumerate(pairs, 1):
-                if not item.negated and not item.ambiguous:
+            # Keep only positive, sufficiently clear requirements.
+            valid_pairs = [
+                (item, qid)
+                for item, qid in pairs
+                if not item.negated and not item.ambiguous
+            ]
+
+            if valid_pairs:
+
+                # Combine distinct values into one requirement.
+                combined_value = "; ".join(
+                    dict.fromkeys(
+                        item.value.strip()
+                        for item, _ in valid_pairs
+                        if item.value.strip()
+                    )
+                )
+
+                # Preserve all distinct original evidence quotes.
+                quote_ids = list(
+                    dict.fromkeys(
+                        qid
+                        for _, qid in valid_pairs
+                    )
+                )
+
+                if combined_value and quote_ids:
                     confirmed.append(
                         ConfirmedRequirement(
-                            id=f"req-{slot}-{n}",
+                            id=f"req-{slot}",
                             slot_id=slot,
                             title=decision.title,
-                            value=item.value,
-                            quote_ids=[qid],
+                            value=combined_value,
+                            quote_ids=quote_ids,
                         )
                     )
 
-            if decision.items and not pairs:
+            if decision.items and not valid_pairs:
                 open_slots.add(slot)
 
         elif decision.status == "excluded":
@@ -278,7 +317,9 @@ def analyze_brief(
                         ) or None,
                         reason=reason,
                         criticality=decision.criticality,
-                        quote_ids=[q for _, q in pairs],
+                        quote_ids=list(
+                            dict.fromkeys(q for _, q in pairs)
+                        ),
                         question_ids=[qid],
                     )
                 )
@@ -289,8 +330,12 @@ def analyze_brief(
                     slot_id=slot,
                     text=question_text,
                     rank=len(questions) + 1,
-                    unblocks_deliverable_ids=[f"deliverable-{slot}"],
-                    affects_deliverable_ids=[f"deliverable-{slot}"],
+                    unblocks_deliverable_ids=[
+                        f"deliverable-{slot}"
+                    ],
+                    affects_deliverable_ids=[
+                        f"deliverable-{slot}"
+                    ],
                 )
             )
 
