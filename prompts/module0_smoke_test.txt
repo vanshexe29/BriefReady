@@ -71,4 +71,27 @@ Examples:
 
 26. Every extracted item must use the most appropriate available slot from the provided schema. Never invent a slot ID.
 
+27. IMPORTANT: Multiple compatible functionality features must be combined into one confirmed functionality requirement whenever they describe parts of the same requested website behaviour.
+
+For example:
+Client: "Customers should be able to browse products, add items to cart and place orders."
+
+Correct:
+One confirmed functionality requirement containing:
+- Adding products to cart.
+- Placing orders.
+
+Incorrect:
+- Treating these features as conflicting values.
+- Marking functionality ambiguous because multiple features were extracted.
+- Discarding any of the requested features.
+
+28. Different functionality features are not contradictions merely because they are separate actions.
+
+29. Only mark functionality ambiguous when the client gives genuinely incompatible instructions or when the intended behaviour cannot be determined.
+
+30. When multiple compatible requirements belong to the same slot, preserve all of them in a combined, concise description. Preserve their individual evidence quotes wherever the schema supports multiple evidence quotes.
+
+31. Never use ambiguity or conflict as a substitute for combining multiple compatible requirements.
+
 Return only data matching the provided extraction schema. Every extracted item must have an exact supporting quote from the client message.
