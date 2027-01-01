@@ -66,8 +66,29 @@ header[data-testid="stHeader"] {
     box-shadow: 2px 2px 0 #d6f23c;
 }
 
-[data-testid="stAlert"] * {
+/* ALERT CONTRAST FIX */
+
+[data-testid="stAlert"] {
+    background-color: #ffffff !important;
     color: #141414 !important;
+    border: 1px solid #b8c2bd !important;
+    border-radius: 4px !important;
+}
+
+[data-testid="stAlert"] > div {
+    background-color: #ffffff !important;
+    color: #141414 !important;
+}
+
+[data-testid="stAlert"] p,
+[data-testid="stAlert"] span,
+[data-testid="stAlert"] div {
+    color: #141414 !important;
+    -webkit-text-fill-color: #141414 !important;
+}
+
+[data-testid="stAlert"] svg {
+    fill: #141414 !important;
 }
 
 [data-testid="stCode"] pre {
